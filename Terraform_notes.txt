@@ -1,0 +1,558 @@
+provider "aws" {
+  region = "us-east-1"
+}
+
+#map variable example (select whole code and shift+Alt+A to uncomment)
+/* resource "aws_instance" "servers" {
+  for_each = var.instance_types
+
+  ami           = "ami-0abcd1234efgh5678"
+  instance_type = each.value
+
+  tags = {
+    Name = each.key
+    Role = each.key
+  } 
+  ---------------------------------------------
+  or
+  variable "instance_ami" {
+  type = map(string)
+  default = {
+    dev  = "ami-111111"
+    prod = "ami-222222"
+  }
+}
+example
+resource "aws_instance" "example" {
+  ami           = var.instance_ami["dev"]   # dev environment
+  instance_type = "t2.micro"
+}
+*/
+
+/* resource "aws_s3_bucket" "s3_new_1 N_n" {
+  bucket = var.bucket_name
+  acl    = "private"
+  tags = {
+    Name        = "My bucket"
+    Environment = var.environment
+  }
+
+}*/
+
+#Terraform apply -var-file= "terraform.tfvars"
+
+--------------------------------------------------------
+#Terraform locals
+/* provider "aws" {
+  region = "us-east-1"
+}
+
+locals {
+  project     = "teja-project"
+  environment = "dev"
+  instance    = "t3.micro"
+}
+
+resource "aws_instance" "example" {
+  ami           = "ami-12345678"
+  instance_type = local.instance
+
+  tags = {
+    Name        = "${local.project}-${local.environment}"
+    Environment = local.environment
+  }
+} */
+
+--------------------------------------------------------
+#Terraform outputs
+/* output "instance_id" { 
+  description = "The ID of the EC2 instance"
+  value       = aws_instance.example.id
+}     
+output "instance_public_ip" {
+  description = "The public IP address of the EC2 instance"
+  value       = aws_instance.example.public_ip
+}
+output "instance_public_dns" {
+  description = "The public DNS of the EC2 instance"
+  value       = aws_instance.example.public_dns
+} */
+--------------------------------------------------------
+#Terraform taint => to mark a resource for recreation
+
+/*    provider "aws" {
+  region = "us-east-1"
+}                 
+resource "aws_instance" "example" {
+  ami           = "ami-0c55b159cbfafe1f0"
+  instance_type = "t2.micro"
+
+  tags = {
+    Name = "ExampleInstance"
+  }
+} 
+#terraform taint aws_instance.example
+It will automatically recfreate the instance during the next apply
+But now Terraform 0.15 and later versions, the taint command is deprecated.
+#Instead use the following command to recreate the resource
+#terraform apply -replace="aws_instance.example"
+*/    
+--------------------------------------------------------
+#Terraform import => to import existing resources into Terraform management
+/* provider "aws" {
+  region = "us-east-1"
+} */  
+/* resource "aws_instance" "example" {
+  ami           = "ami-0c55b159cbfafe1f0"
+  instance_type = "t2.micro"
+
+  tags = {
+    Name = "ExampleInstance"
+  }
+}
+#terraform import aws_instance.example i-1234567890abcdef0
+#i-1234567890abcdef0 is the existing instance ID to be imported 
+#After import, run 'terraform plan' to see the differences between the imported resource and the configuration
+*/
+--------------------------------------------------------
+#Terraform state commands
+/* provider "aws" {
+  region = "us-east-1"
+} 
+resource "aws_instance" "example" {
+  ami           = "ami-0c55b159cbfafe1f0"
+  instance_type = "t2.micro"
+
+  tags = {
+    Name = "ExampleInstance"
+  }
+}
+#terraform state list  => lists all resources in the state file
+#terraform state show aws_instance.example  => shows details of a specific resource in the state file
+#terraform state rm aws_instance.example  => removes a resource from the state file (does not delete the actual resource)
+#terraform state mv aws_instance.example aws_instance.new_example  => renames a resource in the state file
+*/
+---------------------------------------------------------
+#Terraform workspaces => to manage multiple environments (like dev, staging, prod) using the same configuration
+/* provider "aws" {
+  region = "us-east-1"
+} 
+resource "aws_instance" "example" {
+  ami           = "ami-0c55b159cbfafe1f0"
+  instance_type = "t2.micro"
+
+  tags = {
+    Name = "ExampleInstance-${terraform.workspace}"
+  }
+}
+#terraform workspace new dev  => creates a new workspace named 'dev'
+#terraform workspace new prod  => creates a new workspace named 'prod'
+#terraform workspace list  => lists all workspaces
+#terraform workspace select dev  => switches to the 'dev' workspace
+#terraform apply  => applies the configuration in the current workspace
+#terraform workspace delete prod  => deletes the 'prod' workspace
+*/
+--------------------------------------------------------
+#Terraform provisioners => to execute scripts or commands on the resource after it's created
+/* provider "aws" {
+  region = "us-east-1"
+} 
+resource "aws_instance" "example" {
+  ami           = "ami-0c55b159cbfafe1f0"
+  instance_type = "t2.micro"
+
+  tags = {
+    Name = "ExampleInstance"
+  }
+
+  provisioner "local-exec" {                   #local execution command used to run commands on the machine where Terraform is executed
+    command = "echo Instance ${self.id} created with public IP ${self.public_ip} >> instances.txt"
+  }
+
+  provisioner "remote-exec" {                   #remote execution command used to run commands on the created resource
+    inline = [
+      "sudo apt-get update -y",
+      "sudo apt-get install -y nginx",
+      "sudo systemctl start nginx",
+      "sudo systemctl enable nginx"
+    ]
+
+    connection {
+      type        = "ssh"
+      user        = "ubuntu"
+      private_key = file("~/.ssh/id_rsa")
+      host        = self.public_ip
+    }
+  provisioner "file" {                          #file provisioner used to copy files from local machine to the created resource
+    source      = "index.html"
+    destination = "/home/ubuntu/index.html"
+
+    connection {
+      type        = "ssh"
+      user        = "ubuntu"
+      private_key = file("~/.ssh/id_rsa")
+      host        = self.public_ip
+    }
+  }
+} */
+--------------------------------------------------------
+#Terraform modules => to organize and reuse code
+/* 
+Example Directory Structure:
+project/
+│── main.tf
+│── variables.tf
+│── terraform.tfvars
+│── modules/
+    │── vpc/
+    │    └── main.tf
+    │── subnet/
+    │    └── main.tf
+    │── ec2/
+         └── main.tf
+
+variable "vpc_cidr" {}
+
+1. VPC Module (modules/vpc/main.tf)
+resource "aws_vpc" "this" {
+  cidr_block = var.vpc_cidr
+  tags = {
+    Name = "teja-vpc"
+  }
+}
+
+output "vpc_id" {
+  value = aws_vpc.this.id
+}
+
+2. Root Module (main.tf)
+provider "aws" {
+  region = "us-east-1"
+}
+
+module "vpc" {
+  source   = "./modules/vpc"
+  vpc_cidr = "10.0.0.0/16"
+}
+
+and so on for subnet and ec2 modules.
+Below is the simple example of ec2 module
+
+Step 1: Create a Module (modules/ec2/main.tf)
+variable "instance_type" {}
+variable "name" {}
+
+resource "aws_instance" "this" {
+  ami           = "ami-12345678"
+  instance_type = var.instance_type
+  tags = {
+    Name = var.name
+  }
+}
+
+Step 2: Call Module in Root (main.tf)
+provider "aws" {
+  region = "us-east-1"
+}
+
+module "web" {
+  source        = "./modules/ec2"
+  instance_type = "t2.micro"
+  name          = "web-server"
+}
+
+module "app" {
+  source        = "./modules/ec2"
+  instance_type = "m5.large"
+  name          = "app-server"
+}
+Types of modules:
+1. Root Module: The main configuration where Terraform is run.  
+2. Child Module: A module called by another module (like the "web" and "app" modules above).
+3. Public Module: Modules shared on the Terraform Registry (https://registry.terraform.io/).
+
+
+*/
+--------------------------------------------------------
+#Terraform Cloud => to use Terraform Cloud for remote state management and collaboration
+/*
+terraform {
+  backend "remote" {
+    organization = "your-organization"
+
+    workspaces {
+      name = "your-workspace"
+    }
+  }
+}
+*/  
+--------------------------------------------------------
+#Terraform dybnamic blocks => to create multiple nested blocks based on a variable or condition
+/* provider "aws" {
+  region = "us-east-1"
+}
+
+Example: Creating multiple ingress rules in a security group based on a variable
+variable "ingress_rules" {
+  type = list(object({
+    from_port   = number
+    to_port     = number
+    protocol    = string
+    cidr_blocks = list(string)
+  }))
+  default = [
+    {
+      from_port   = 22
+      to_port     = 22
+      protocol    = "tcp"
+      cidr_blocks = ["0.0.0.0/0"]
+    },
+    {
+      from_port   = 80
+      to_port     = 80
+      protocol    = "tcp"
+      cidr_blocks = ["0.0.0.0/0"]
+    }
+  ]
+}
+
+Example usage in a security group
+resource "aws_security_group" "example" {
+  name        = "example-sg"
+  description = "Example security group"
+  vpc_id      = "vpc-123456"
+
+  dynamic "ingress" {
+    for_each = var.ingress_rules
+    content {
+      from_port   = ingress.value.from_port
+      to_port     = ingress.value.to_port
+      protocol    = ingress.value.protocol
+      cidr_blocks = ingress.value.cidr_blocks
+    }
+  }
+
+  tags = {
+    Name = "example-sg"
+  }
+}
+} */
+--------------------------------------------------------
+#Terraform for_each and count => to create multiple resources based on a list or map variable
+/* provider "aws" {
+  region = "us-east-1"
+}
+variable "instance_types" {
+  type = map(string)
+  default = {
+    web  = "t2.micro"
+    app  = "m5.large"
+    db   = "r5.large"
+  }
+}
+resource "aws_instance" "servers" {
+  for_each = var.instance_types
+
+  ami           = "ami-0abcd1234efgh5678"
+  instance_type = each.value
+
+  tags = {
+    Name = each.key
+    Role = each.key
+  } 
+
+count = length(var.instance_types)  # Use count if you want to create a specific number of identical resources
+example of using count
+resource "aws_instance" "example" {
+  count         = 3
+  ami           = "ami-0abcd1234efgh5678"
+  instance_type = "t2.micro"
+
+  tags = {
+    Name = "ExampleInstance-${count.index + 1}"
+  }
+} */
+--------------------------------------------------------
+#Terraform data sources => to fetch information about existing resources
+/* provider "aws" {
+  region = "us-east-1"
+}   
+data "aws_ami" "ubuntu" {
+  most_recent = true
+  owners      = ["099720109477"] # Canonical
+
+  filter {
+    name   = "name"
+    values = ["ubuntu/images/hvm-ssd/ubuntu-focal-20.04-amd64-server-*"]
+  }
+}
+resource "aws_instance" "example" {
+  ami           = data.aws_ami.ubuntu.id
+  instance_type = "t2.micro"
+
+  tags = {
+    Name = "ExampleInstance"
+  }
+} */
+--------------------------------------------------------
+#Terraform state file management via remote backends => to store the state file in a remote location like AWS S3
+/* terraform {  
+  backend "s3" {
+    bucket = "your-bucket-name"
+    key    = "path/to/your/terraform.tfstate"
+    region = "us-east-1"
+    encrypt = true
+    dynamodb_table = "your-lock-table"  # Optional: for state locking
+  }
+  required_providers {
+    aws = {
+      source  = "hashicorp/aws"
+      version = "~> 4.0"
+    }
+  }
+
+} */        
+--------------------------------------------------------
+
+#Terraform state file locking => to prevent concurrent operations on the same state file
+/* terraform {  
+  backend "s3" {
+    bucket         = "your-bucket-name"
+    key            = "path/to/your/terraform.tfstate"
+    region         = "us-east-1"
+    dynamodb_table = "your-lock-table"  # DynamoDB table for state locking
+    encrypt        = true
+  }
+}   
+#Create a DynamoDB table with a primary key named "LockID" to enable state locking
+*/
+--------------------------------------------------------
+#Terraform variable validation => to enforce rules on variable values
+/* variable "instance_type" {
+  type    = string
+  default = "t2.micro"
+
+  validation {
+    condition     = contains(["t2.micro", "t2.small", "t2.medium"], var.instance_type)
+    error_message = "Instance type must be one of: t2.micro, t2.small, t2.medium."
+  }
+}
+variable "environment" {
+  type    = string
+  default = "dev"
+
+  validation {
+    condition     = can(regex("^(dev|staging|prod)$", var.environment))
+    error_message = "Environment must be one of: dev, staging, prod."
+  }
+}
+*/
+--------------------------------------------------------
+#Terraform aws lambada function (read again)
+--------------------------------------------------------
+#Terrafor AWS secrets manager
+/* provider "aws" {
+  region = "us-east-1"
+}
+resource "aws_secretsmanager_secret" "example" {
+  name        = "example_secret"
+  description = "Example secret for storing sensitive information"
+}
+resource "aws_secretsmanager_secret_version" "example" {
+  secret_id     = aws_secretsmanager_secret.example.id
+  secret_string = jsonencode({
+    username = "example_user"
+    password = "example_password"
+  })
+}
+*/
+--------------------------------------------------------
+
+/* Terraform credentials file location
+The default location for the AWS credentials file is ~/.aws/credentials on Linux and macOS,
+krishnatejab17@Y4Max:/mnt/c/Users/TejaS/Terraform$ cd ~/.aws
+krishnatejab17@Y4Max:~/.aws$ ls
+config  credentials
+The default location for the AWS credentials file is C:\Users\USERNAME\.aws\credentials on Windows.
+You can specify a custom location for the AWS credentials file using the shared_credentials_files argument in the provider block.
+Example:
+provider "aws" {
+  region = "us-east-1"
+  shared_credentials_files = ["/home/krishnatejab17/.aws/credentials"]
+} */
+---------------------------------------------------------
+#Terraform debugging => to troubleshoot issues with Terraform configurations
+/* To enable debugging in Terraform, set the TF_LOG environment variable to one of the following levels:
+TRACE: Most verbose logging, including detailed information about internal operations.
+DEBUG: Detailed logging for debugging purposes.
+INFO: General operational information (default level).
+WARN: Warnings about potential issues.
+ERROR: Only error messages.
+Example:
+export TF_LOG=DEBUG
+export TF_LOG_PATH=./terraform.log  # To save logs to a file
+Run your Terraform commands as usual, and the logs will be generated based on the specified log level.
+*/
+--------------------------------------------------------
+#Terraform templates => to generate configuration files or scripts using templates
+--------------------------------------------------------
+#Terraform null_resource => to create resources that do not have a specific provider
+/* provider "aws" {
+  region = "us-east-1"
+}   
+resource "null_resource" "example" {
+  provisioner "local-exec" {
+    command = "echo Hello, World! > hello.txt"
+  }
+
+  triggers = {
+    always_run = timestamp()  # This ensures the provisioner runs on every apply
+  }
+} 
+*/
+--------------------------------------------------------
+#Terraform user_data => to run scripts on EC2 instance launch
+/* provider "aws" {
+  region = "us-east-1"
+}   
+resource "aws_instance" "example" {
+  ami           = "ami-0c55b159cbfafe1f0"
+  instance_type = "t2.micro"
+
+  user_data = <<-EOF
+              #!/bin/bash
+              apt-get update -y
+              apt-get install -y nginx
+              systemctl start nginx
+              systemctl enable nginx
+              EOF
+
+  tags = {
+    Name = "ExampleInstance"
+  }
+} 
+*/
+--------------------------------------------------------
+
+#Terrafor depends_on => to specify resource dependencies explicitly
+/* provider "aws" {
+  region = "us-east-1"
+} */
+/* resource "aws_vpc" "example" {
+  cidr_block = "10.0.0.0/16"
+    tags = {
+        Name = "ExampleVPC"
+    }
+}
+resource "aws_instance" "example" {
+  ami           = "ami-0c55b159cbfafe1f0"
+  instance_type = "t2.micro"
+
+  tags = {
+    Name = "ExampleInstance"
+  }
+
+  depends_on = [aws_vpc.example] # Ensures this resource is created after the specified resource
+} */
+--------------------------------------------------------
+
