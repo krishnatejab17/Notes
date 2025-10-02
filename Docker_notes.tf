@@ -48,3 +48,9 @@ docker network create <network_name>  #used to create a new network
 docker network rm <network_name>  #used to remove a network
 docker network inspect <network_name>  #used to view detailed information about a network
 
+docker inspect <container_id>  #used to view detailed information about a container like IP address, mounts, etc.
+docker inspect <image_id>  #used to view detailed information about an image
+docker network ls  #used to list all networks
+docker network create <network_name>  #used to create a new network
+docker network rm <network_name>  #used to remove a network
+docker network inspect <network_name>  #used to view detailed information about a network

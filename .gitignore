@@ -1,0 +1,33 @@
+.terraform/
+*.tfstate
+*.tfstate.backup
+*.zip
+*.out
+
+# 🌍 Ignore Terraform state files
+terraform.tfstate
+terraform.tfstate.backup
+*.tfstate
+*.tfstate.*
+
+# 📦 Ignore Terraform plan output
+tfplan.out
+
+# 🔒 Ignore lock file (optional, if you regenerate often)
+.terraform.lock.hcl
+
+# 📁 Ignore Terraform working directory
+.terraform/
+
+# 🧱 Ignore ZIPs and large binaries
+*.zip
+*.tar.gz
+*.tgz
+*.exe
+*.bin
+*.iso
+
+# 📄 Optional: ignore notes or temp files
+*.log
+*.bak
+*.tmp
