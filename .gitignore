@@ -31,3 +31,6 @@ tfplan.out
 *.log
 *.bak
 *.tmp
+
+# Ignore Terraform providers and cache
+.terraform/
